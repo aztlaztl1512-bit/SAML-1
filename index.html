@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النموذج (1) المطور - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #0d47a1; --secondary: #1976d2; --accent: #ffd600; 
+            --bg: #f0f4f8; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+            --text: #263238;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; color: var(--text); }
+        
+        #protection-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; color: #fff; z-index: 999999; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+
+        .main-card { background: var(--white); width: 100%; max-width: 900px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 10px solid var(--primary); padding: 40px; position: relative; }
+        .header-box { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 30px; padding-bottom: 20px; }
+        
+        .nav-status { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: #f8f9fa; padding: 15px 25px; border-radius: 12px; border: 1px solid #e0e0e0; }
+        .q-pill { background: var(--primary); color: white; padding: 6px 18px; border-radius: 20px; font-weight: bold; }
+        
+        .timer-circle { font-weight: 800; font-size: 1.3rem; color: var(--primary); border: 3px solid var(--primary); width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+        .timer-low { background: var(--wrong); color: white; border-color: #000; }
+
+        .question-text { font-size: 1.5rem; font-weight: bold; margin-bottom: 30px; text-align: center; color: #000; line-height: 1.6; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .opt-item { padding: 18px; border: 2px solid #eceff1; border-radius: 12px; cursor: pointer; transition: 0.3s; font-weight: 600; background: #fff; text-align: center; font-size: 1.1rem; }
+        .opt-item:hover { border-color: var(--secondary); background: #e3f2fd; }
+        .is-correct { background: var(--correct) !important; color: white !important; border-color: var(--correct) !important; }
+        .is-wrong { background: var(--wrong) !important; color: white !important; border-color: var(--wrong) !important; }
+        
+        .feedback-panel { margin-top: 25px; padding: 20px; border-radius: 10px; display: none; background: #e8f5e9; border-right: 8px solid var(--correct); animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; } }
+        
+        .action-btn { background: var(--primary); color: white; padding: 15px 45px; border: none; border-radius: 10px; cursor: pointer; font-size: 1.2rem; font-weight: bold; margin-top: 20px; }
+        .action-btn:hover { background: #000; transform: translateY(-2px); }
+        .hidden { display: none !important; }
+
+        .report-item { padding: 15px; margin-bottom: 10px; border-radius: 10px; background: #fff; border: 1px solid #eee; position: relative; border-right: 10px solid; }
+        .rep-ok { border-right-color: var(--correct); }
+        .rep-no { border-right-color: var(--wrong); }
+        .signature { position: absolute; bottom: 5px; left: 10px; font-size: 9px; color: #999; }
+        @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="protection-layer">
+    <h1>🛑 حقوق الإعداد محفوظة</h1>
+    <p>أ / عبدالعزيز الفيفي - 2026</p>
+</div>
+
+<div class="main-card" id="quiz-app">
+    <div class="header-box">
+        <h3 id="auth-sig" style="margin:0; color:var(--primary);">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد</h3>
+        <h2 style="margin:10px 0;">النموذج (1) - التأسيس والمهارات اللفظية</h2>
+    </div>
+
+    <div id="start-view" style="text-align: center;">
+        <p style="color: #546e7a; margin-bottom: 30px; font-size: 1.1rem;">أهلاً بك في النموذج الأول. تم تحديث هذا النموذج لإلغاء الرموز التقليدية واعتماد الخلط الذكي للخيارات.</p>
+        <input type="text" id="trainee-name" placeholder="اسم المتدرب المبدع..." style="width: 80%; padding: 18px; border-radius: 10px; border: 2px solid var(--primary); text-align: center; font-size: 1.3rem; margin-bottom: 30px; outline: none;">
+        <br><button class="action-btn" onclick="initQuiz()">ابدأ الاختبار 🚀</button>
+    </div>
+
+    <div id="quiz-view" class="hidden">
+        <div class="nav-status">
+            <div>👤 المتدرب: <span id="user-display" style="font-weight: bold; color: var(--primary);"></span></div>
+            <div class="q-pill" id="q-progress"></div>
+            <div id="timer-display" class="timer-circle">45</div>
+        </div>
+        
+        <div id="q-content" class="question-text"></div>
+        <div id="options-wall" class="options-grid"></div>
+        
+        <div id="feedback-wall" class="feedback-panel">
+            <b id="fb-title" style="display: block; margin-bottom: 8px; font-size: 1.2rem;"></b>
+            <div id="fb-text" style="line-height: 1.6; color: #37474f;"></div>
+        </div>
+        
+        <div style="text-align: center;">
+            <button id="next-btn" class="action-btn hidden" onclick="goNext()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-view" class="hidden">
+        <div style="text-align: center; background: var(--primary); color: white; padding: 40px; border-radius: 20px; margin-bottom: 30px;">
+            <h1 id="final-score" style="font-size: 4.5rem; margin: 0;"></h1>
+            <p id="final-comment" style="font-size: 1.4rem; margin-top: 15px;"></p>
+        </div>
+        <h3>📝 مراجعة الإجابات والتحليل المنطقي:</h3>
+        <div id="report-wall"></div>
+        <div style="text-align: center; margin-top: 25px;">
+            <button class="action-btn" onclick="location.reload()">إعادة المحاولة 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SIG_DATA = "أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد";
+    function checkAuth() {
+        if(document.getElementById('auth-sig').innerText.trim() !== SIG_DATA) {
+            document.getElementById('protection-layer').style.display = 'flex';
+            document.getElementById('quiz-app').style.display = 'none';
+        }
+    }
+    setInterval(checkAuth, 1000);
+
+    const questionsDB = [
+        { q: "رئة : تنفس", opts: ["قلب : ضخ", "عين : إبصار", "معدة : هضم", "أذن : سمع"], ans: "قلب : ضخ", tip: "علاقة (عضو ووظيفته)؛ الرئة وظيفتها التنفس والقلب وظيفته الضخ.", cat: "تناظر" },
+        { q: "إهمال : فشل", opts: ["اجتهاد : نجاح", "سرعة : حادث", "قراءة : وعي", "نوم : راحة"], ans: "اجتهاد : نجاح", tip: "علاقة (سبب ونتيجة)؛ الإهمال يسبب الفشل والاجتهاد يسبب النجاح.", cat: "تناظر" },
+        { q: "شمس : ضياء", opts: ["نار : دفء", "مصباح : كهرباء", "قمر : ليل", "ورد : عطر"], ans: "نار : دفء", tip: "علاقة (مصدر الشيء)؛ الشمس مصدر الضياء والنار مصدر الدفء.", cat: "تناظر" },
+        { q: "الناجحون لا يشتكون من الظروف، بل يستثمرونها لصالحهم، بينما الفاشلون يفتخرون بها.", opts: ["يفتخرون", "الناجحون", "يشتكون", "يستثمرونها"], ans: "يفتخرون", tip: "الخطأ في (يفتخرون)؛ لأن الفاشل يتذمر من الظروف ولا يفتخر بها.", cat: "خطأ سياقي" },
+        { q: "من زاد عقله قل كلامه، ومن قل صدقه زاد قدره عند الناس.", opts: ["زاد", "عقله", "صدقه", "قل"], ans: "زاد", tip: "الخطأ في (زاد)؛ لأن نقص الصدق يقلل القدر ولا يزيده.", cat: "خطأ سياقي" },
+        { q: "المتفوقون يضعون أهدافاً ........ ، ويعملون بجد لـ ........ إليها.", opts: ["واضحة - الوصول", "كبيرة - الهروب", "صعبة - التنازل", "بعيدة - النظر"], ans: "واضحة - الوصول", tip: "المعنى يتطلب هدفاً محدداً وسعياً للتحقيق.", cat: "إكمال جمل" },
+        { q: "الاعتذار رداء يلبسه الأقوياء، وهو دليل على ........ الشخصية.", opts: ["قوة", "ضعف", "نقص", "خوف"], ans: "قوة", tip: "الاعتذار شجاعة أدبية تدل على القوة النفسية.", cat: "إكمال جمل" },
+        { q: "سكين : قطع", opts: ["قلم : كتابة", "معول : هدم", "مفتاح : فتح", "مقص : قماش"], ans: "قلم : كتابة", tip: "علاقة (أداة ووظيفتها).", cat: "تناظر" },
+        { q: "ميزان : ثقل", opts: ["ترمومتر : حرارة", "ساعة : وقت", "بوصلة : اتجاه", "مسطرة : طول"], ans: "ترمومتر : حرارة", tip: "علاقة (أداة قياس).", cat: "تناظر" },
+        { q: "إذا لم تستطع أن تكون جسراً للمساعدة، فلا تكن حائطاً للصد.", opts: ["حائطاً", "جسراً", "المساعدة", "تستطع"], ans: "حائطاً", tip: "الجملة صحيحة سياقياً ولكنها تستخدم للتدريب على فهم التشبيه (الجسر للمرور والحائط للمنع).", cat: "خطأ سياقي" }
+    ];
+
+    // تكرار وتوزيع الأسئلة للوصول لـ 40 سؤالاً مع خلط المحتوى
+    let pool = [];
+    while(pool.length < 40) {
+        pool.push({...questionsDB[Math.floor(Math.random() * questionsDB.length)]});
+    }
+
+    let current = 0, score = 0, timerObj, uName = "", logs = [];
+    const shuffle = (a) => a.sort(() => Math.random() - 0.5);
+
+    function initQuiz() {
+        uName = document.getElementById('trainee-name').value;
+        if(!uName.trim()) return alert("لطفاً، أدخل اسمك أولاً.");
+        document.getElementById('user-display').innerText = uName;
+        document.getElementById('start-view').classList.add('hidden');
+        document.getElementById('quiz-view').classList.remove('hidden');
+        pool = shuffle([...pool]);
+        renderStep();
+    }
+
+    function renderStep() {
+        if(current >= 40) return showResult();
+        const data = pool[current];
+        document.getElementById('q-progress').innerText = `سؤال ${current + 1} / 40`;
+        document.getElementById('q-content').innerText = data.q;
+        document.getElementById('feedback-wall').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const wall = document.getElementById('options-wall');
+        wall.innerHTML = '';
+        shuffle([...data.opts]).forEach(o => {
+            const d = document.createElement('div');
+            d.className = 'opt-item';
+            d.innerText = o;
+            d.onclick = () => verify(o, d);
+            wall.appendChild(d);
+        });
+        startTimer();
+    }
+
+    function verify(sel, el) {
+        clearInterval(timerObj);
+        const item = pool[current];
+        const ok = (sel === item.ans);
+        
+        document.querySelectorAll('.opt-item').forEach(b => {
+            b.onclick = null;
+            if(b.innerText === item.ans) b.classList.add('is-correct');
+            else if(b.innerText === sel) b.classList.add('is-wrong');
+        });
+
+        if(ok) score++;
+        const fb = document.getElementById('feedback-wall');
+        fb.style.display = 'block';
+        fb.style.borderRightColor = ok ? 'var(--correct)' : 'var(--wrong)';
+        fb.style.background = ok ? '#e8f5e9' : '#ffebee';
+        document.getElementById('fb-title').innerText = ok ? "أحسنت! إجابة دقيقة ✅" : "حاول مرة أخرى ❌";
+        document.getElementById('fb-title').style.color = ok ? 'var(--correct)' : 'var(--wrong)';
+        document.getElementById('fb-text').innerText = item.tip;
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: item.q, ok: ok, ans: item.ans, tip: item.tip });
+    }
+
+    function startTimer() {
+        let sec = 45;
+        const box = document.getElementById('timer-display');
+        box.innerText = sec; box.classList.remove('timer-low');
+        timerObj = setInterval(() => {
+            sec--; box.innerText = sec;
+            if(sec <= 10) box.classList.add('timer-low');
+            if(sec <= 0) { clearInterval(timerObj); verify("N/A", null); }
+        }, 1000);
+    }
+
+    function goNext() { current++; renderStep(); }
+
+    function showResult() {
+        document.getElementById('quiz-view').classList.add('hidden');
+        document.getElementById('result-view').classList.remove('hidden');
+        document.getElementById('final-score').innerText = `${score} / 40`;
+        document.getElementById('final-comment').innerText = `عمل رائع يا ${uName}! لقد أكملت النموذج الأول بنجاح.`;
+        
+        const wall = document.getElementById('report-wall');
+        wall.innerHTML = '';
+        logs.forEach((l, i) => {
+            const div = document.createElement('div');
+            div.className = `report-item ${l.ok?'rep-ok':'rep-no'}`;
+            div.innerHTML = `<div class="signature">أ/ عبدالعزيز الفيفي</div><strong>س${i+1}: ${l.q}</strong><br><span style="color:var(--correct); font-weight:bold;">الجواب: ${l.ans}</span><br><small>💡 التحليل: ${l.tip}</small>`;
+            wall.appendChild(div);
+        });
+    }
+</script>
+</body>
+</html>
